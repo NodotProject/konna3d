@@ -26,16 +26,16 @@ func setup():
 	if fishing_interaction_3d:
 		fishing_interaction_3d.connect("interacted", fishing_interacted)
 		
-	GlobalSignal.add_listener("active_fishing_area", self, "set_fishing_area")
+	GlobalSignal.connect_signal("active_fishing_area", set_fishing_area)
 	idle_state_handler = Nodot.get_first_sibling_of_type(self, CharacterIdle3D).name
 	
-func enter(_old_state):
+func enter(_old_state: StateHandler) -> void:
 	enable_fish_mode()
 	fish_mode_enabled.emit()
 
-func exit(_new_state):
-		disable_fish_mode()
-		fish_mode_disabled.emit()
+func exit(_new_state: StateHandler) -> void:
+	disable_fish_mode()
+	fish_mode_disabled.emit()
 		
 func physics_process(delta: float):
 	if current_bite_time > 0.0:
@@ -48,13 +48,15 @@ func physics_process(delta: float):
 		
 	if current_bitten_time > 0.0:
 		current_bitten_time -= delta
-		if Input.is_action_pressed("interact"):
+		if Input.is_action_just_pressed("interact"):
 			current_bitten_time = 0.0
 			fish_on = false
 			%bait.stop()
 			state_machine.transition(idle_state_handler)
-			%FishNet.action(fishing_area.allowed_fish_ids)
-			caught.emit()
+			if is_instance_valid(fishing_area) and %FishNet.action(fishing_area.allowed_fish_ids):
+				caught.emit()
+			else:
+				let_go.emit()
 	elif fish_on:
 		fish_on = false
 		%bait.stop()
@@ -69,7 +71,7 @@ func can_fish(body: Node3D):
 		if inventory.get_collectable_count(rod):
 			has_rod = true
 			
-	if has_rod and !near_boat and fishing_area and fish_mode == false and body is WaterArea3D and character.submerge_handler.is_submerged == false:
+	if has_rod and !near_boat and is_instance_valid(fishing_area) and fish_mode == false and body is WaterArea3D and character.submerge_handler.is_submerged == false:
 		return true
 		
 	return false
@@ -91,8 +93,15 @@ func enable_fish_mode():
 	
 func disable_fish_mode():
 	fish_mode = false
+	fish_on = false
+	current_bite_time = 0.0
+	current_bitten_time = 0.0
+	%bait.stop()
 	%bait.visible = false
 	%FishingRods.visible = false
+
+func _exit_tree() -> void:
+	GlobalSignal.disconnect_signal("active_fishing_area", set_fishing_area)
 
 func set_fishing_area(area: Variant = null):
 	fishing_area = area

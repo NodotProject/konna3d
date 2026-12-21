@@ -39,7 +39,7 @@ func _ready():
 	
 func _input(event: InputEvent):
 	if input_enabled:
-		if event.is_action_pressed(\"interact\"):
+		if event.is_action_pressed(exit_action):
 			park_mode()
 		
 func _physics_process(delta: float):
@@ -79,10 +79,14 @@ func interact():
 	drive_mode()
 
 func drive_mode():
-	character.sm.set_state(character.sm.get_id_from_name(\"boat\"))
+	if not is_instance_valid(character):
+		character = PlayerManager.node
+	if not is_instance_valid(character) or not character.sm.transition(\"CharacterBoat3D\"):
+		return
 	driving = true
-	character.get_node(\"CollisionShape3D\").disabled = true
-	character.input_enabled = false
+	safe_position = global_position
+	character.get_node(\"CollisionShape3D\").set_deferred(\"disabled\", true)
+	character.disable_input()
 	input_enabled = true
 	character.visible = false
 	var boat_cam = Nodot.get_first_child_of_type(self, Camera3D)
@@ -92,14 +96,14 @@ func drive_mode():
 	
 func park_mode():
 	driving = false
-	character.get_node(\"CollisionShape3D\").disabled = false
-	character.input_enabled = true
+	character.get_node(\"CollisionShape3D\").set_deferred(\"disabled\", false)
+	character.enable_input()
 	input_enabled = false
 	character.visible = true
 	character.set_current_camera(character.camera)
 	$Frog.visible = false
 	$EngineAudio.stop()
-	character.sm.set_state(character.sm.get_id_from_name(\"idle\"))
+	character.sm.transition(\"CharacterIdle3D\")
 
 func apply_wake():
 	var current_speed = min(10, (previous_position - global_position).length() * 1000)
@@ -420,9 +424,9 @@ max_engine_speed = 5.0
 
 [node name="Model" parent="." node_paths=PackedStringArray("object_mesh") instance=ExtResource("1_bkl1c")]
 script = ExtResource("2_2br5u")
-object_mesh = NodePath("RootNode/Boat")
+object_mesh = NodePath("Boat")
 
-[node name="Boat" parent="Model/RootNode" index="0"]
+[node name="Boat" parent="Model" index="0"]
 material_overlay = SubResource("ShaderMaterial_jbnsm")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

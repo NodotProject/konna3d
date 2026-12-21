@@ -17,6 +17,8 @@ class_name FirstPersonCharacter extends NodotCharacter3D
 @export var minimum_fall_damage: float = 5.0
 ## The amount of fall damage to inflict when hitting the ground at velocity (0 for disabled)
 @export var fall_damage_multiplier: float = 0.5
+## The strength that the character will push rigidbodies
+@export var push_strength: float = 0.5
 
 ## Constructs the step up movement vector.
 @onready var step_vector: Vector3 = Vector3(0, step_height, 0)
@@ -41,14 +43,12 @@ var input_states: Dictionary = {}
 var direction3d: Vector3 = Vector3.ZERO
 
 func _enter_tree() -> void:
-	if !sm:
-		sm = StateMachine.new()
-		add_child(sm)
+	super._enter_tree()
 	
-	if !has_node("Head"):
+	if !has_node(^"Head"):
 		head = Node3D.new()
-		head.name = "Head"
-		camera.name = "Camera3D"
+		head.name = &"Head"
+		camera.name = &"Camera3D"
 		head.add_child(camera)
 		add_child(head)
 
@@ -60,9 +60,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 
-	if has_node("Head"):
-		head = get_node("Head")
-		camera = get_node("Head/Camera3D")
+	if has_node(^"Head"):
+		head = get_node(^"Head")
+		camera = get_node(^"Head/Camera3D")
 	
 	if is_multiplayer_authority() and is_current_player:
 		set_current_player()
@@ -171,7 +171,7 @@ func set_rigid_interaction():
 			elif sign(char_basis.z) == sign(lin_vel.z):
 				c.get_collider().linear_velocity.z *= -0.1
 			
-			c.get_collider().apply_central_impulse(-c.get_normal() * 0.25 * c.get_collider().mass)
+			c.get_collider().apply_central_impulse(-c.get_normal() * push_strength * c.get_collider().mass)
 
 func move_air(delta: float) -> void:
 	velocity.y = min(terminal_velocity, velocity.y - gravity * delta)

@@ -10,7 +10,7 @@
 
 Konna3D is a demonstration of how to use Nodot to create a game.
 
-Download the latest playable release [here](https://github.com/NodotProject/konna3d/releases).
+There are currently no published playable releases. To play, open this repository in Godot and run the main scene.
 
 Features include:
 - Third person character controller
@@ -21,12 +21,37 @@ Features include:
 ## Contributing
 
 ### Requirements
-- [Godot 4.0 Mono](https://downloads.tuxfamily.org/godotengine/4.0/mono/) (A requirement of AssetPlacer addon)
+- [Godot 4.5 or newer](https://godotengine.org/download/) (standard edition; .NET is not required for gameplay).
+- [Blender](https://www.blender.org/download/) for importing the original .blend assets. Configure its executable in **Editor Settings → Filesystem → Import → Blender**.
+- Native Godot FBX (ufbx) importing and built-in Jolt physics are used; no FBX2glTF converter or external Jolt extension is needed.
+
+This project vendors Nodot 0.3 from upstream commit `a7dd0b6` (December 9, 2026), including its actual LFS assets. The game uses modern Nodot Collectable resources, inventory updates, third-person spring arm, interaction and state-machine APIs. Four small local compatibility fixes guard editor previews, free a detached camera and avoid resuming a water coroutine after scene unload.
+
+The migration was exercised using Godot 4.8 and Blender 4.3.2 in headless mode. The game still needs visual/platform playtesting.
 
 ### Godot Addons (included in this repo)
 
 - [Nodot](https://github.com/NodotProject/nodot)
-- [AssetPlacer](https://cookiebadger.itch.io/assetplacer) (optional, for map editing)
+- Freecam3D (optional editor/game tools)
+- [AssetPlacer](https://cookiebadger.itch.io/assetplacer) is an optional map-editing addon, not included or needed to play.
+
+### Controls
+- WASD: move
+- Space: jump / swim up
+- Control: swim down
+- Mouse: look; hold Z and scroll to zoom
+- E: interact / fishing / enter or exit the boat
+
+### Headless smoke test
+
+After opening and importing the project in Godot, run:
+
+```sh
+godot --headless --path . --script res://tests/migration_smoke.gd
+```
+
+The test loads the real world and checks inventory/HUD, workshop trade, fishing,
+mining, walking, swimming, and boat state transitions.
 
 ### Contribution Workflow
 

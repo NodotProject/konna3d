@@ -1,9 +1,7 @@
-[gd_scene load_steps=17 format=3 uid="uid://cxk6vw8aa2sk0"]
+[gd_scene load_steps=15 format=3 uid="uid://cxk6vw8aa2sk0"]
 
 [ext_resource type="Script" path="res://scripts/MiningBlock.gd" id="1_4wa7m"]
-[ext_resource type="Script" path="res://scripts/Collectable3D.gd" id="1_y521e"]
 [ext_resource type="Script" path="res://scripts/MeshPulse.gd" id="2_jekx2"]
-[ext_resource type="Texture2D" uid="uid://b8f50p4nrjfbt" path="res://textures/item_icons/crystal.png" id="2_wlocv"]
 [ext_resource type="Shader" path="res://addons/nodot/shaders/color_pulse.gdshader" id="3_fov4w"]
 [ext_resource type="Script" path="res://addons/nodot/interaction/Health.gd" id="4_kcaxx"]
 
@@ -91,11 +89,6 @@ skeleton = NodePath("")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("ConvexPolygonShape3D_7wjml")
-
-[node name="CrystalCollectable3D" type="Node3D" parent="."]
-script = ExtResource("1_y521e")
-icon = ExtResource("2_wlocv")
-display_name = "Crystal"
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("4_kcaxx")

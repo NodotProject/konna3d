@@ -2,30 +2,30 @@ class_name CharacterItemAttachment3D extends Node3D
 
 @export var inventory: CollectableInventory
 @export var items: Array[String] = []
-@export var time_visible = 0.0
+@export var time_visible: float = 0.0
 
 var timer: Timer
 
-func _ready():
-	timer = get_parent().get_node("Timer")
-	timer.connect("timeout", hide)
-	inventory.connect("collectable_added", inventory_updated)
+func _ready() -> void:
+	timer = Timer.new()
+	timer.one_shot = true
+	add_child(timer)
+	timer.timeout.connect(hide)
+	inventory.collectable_updated.connect(inventory_updated)
+	inventory_updated(-1, "", 0)
 
-func inventory_updated(_index, _collectable_id, _quantity):
-	hide_all()
+func inventory_updated(_index: int, _collectable_id: String, _quantity: int) -> void:
 	for item in items:
-		if inventory.get_collectable_count(item) > 0:
-			get_node(item).visible = true
+		var model := get_node_or_null(item) as Node3D
+		if model:
+			model.visible = false
+	for item in items:
+		var model := get_node_or_null(item) as Node3D
+		if model and inventory.get_collectable_count(item) > 0:
+			model.visible = true
 			break
-			
-func hide_all():
-	for child in get_children():
-		child.visible = false
 
-func activate():
+func activate() -> void:
 	visible = true
 	if time_visible > 0:
-		timer.wait_time = time_visible
-		timer.start()
-		
-	
+		timer.start(time_visible)

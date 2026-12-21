@@ -11,6 +11,8 @@ class_name ThirdPersonCharacter extends NodotCharacter3D
 @export var minimum_fall_damage: float = 5.0
 ## The amount of fall damage to inflict when hitting the ground at velocity (0 for disabled)
 @export var fall_damage_multiplier: float = 0.5
+## Can control the character while its in the air
+@export var air_control: bool = true
 ## Strafing enabled. Otherwise the character will turn to face the movement direction
 @export var strafing: bool = false
 ## Turn rate. If strafing is disabled, define how fast the character will turn.
@@ -26,6 +28,7 @@ class_name ThirdPersonCharacter extends NodotCharacter3D
 ## Triggered when the character takes fall damage
 signal fall_damage(amount: float)
 
+var air_time: float = 0.0
 var submerge_handler: CharacterSwim3D
 var override_movement: bool = false
 var health: Health
@@ -42,8 +45,11 @@ var look_angle := Vector2.ZERO
 var input_states: Dictionary = {}
 var direction3d: Vector3 = Vector3.ZERO
 var third_person_camera_container: Node3D
+var speed_modifiers: Dictionary[String, float] = {}
 
 func _enter_tree() -> void:
+	super._enter_tree()
+	
 	# Set up camera container
 	for child in get_children():
 		if child is ThirdPersonCamera:
@@ -52,17 +58,18 @@ func _enter_tree() -> void:
 			add_child(node3d)
 			remove_child(child)
 			node3d.add_child(child)
+			var previous_camera := camera
 			camera = child
+			# Free the base class detached default camera when replacing it.
+			if is_instance_valid(previous_camera) and previous_camera != child and previous_camera.get_parent() == null:
+				previous_camera.free()
 			third_person_camera_container = node3d
 	
 	if is_current_player:
 		PlayerManager.node = self
 		set_current_camera(camera)
-			
-	if !sm:
-		sm = StateMachine.new()
-		add_child(sm)
-		
+	
+	health = Nodot.get_first_child_of_type(self, Health)
 	submerge_handler = Nodot.get_first_child_of_type(self, CharacterSwim3D)
 
 func _physics_process(delta: float) -> void:
@@ -109,11 +116,26 @@ func move(delta: float) -> void:
 	if not is_multiplayer_authority(): return
 	
 	var basis: Basis
-	if camera:
-		basis = current_camera.global_transform.basis
+	if current_camera:
+		var camera_basis = current_camera.global_transform.basis
+
+		# Flattened forward and right vectors (ignore Y component)
+		var flat_forward = camera_basis.z
+		flat_forward.y = 0
+		flat_forward = flat_forward.normalized()
+
+		var flat_right = camera_basis.x
+		flat_right.y = 0
+		flat_right = flat_right.normalized()
+
+		# Construct movement direction on XZ plane
+		direction3d = (flat_forward * direction2d.y + flat_right * direction2d.x)
+
+		if direction3d != Vector3.ZERO:
+			direction3d = direction3d.normalized()
 	else:
 		basis = transform.basis
-	direction3d = (basis * Vector3(direction2d.x, 0, direction2d.y))
+		direction3d = (basis * Vector3(direction2d.x, 0, direction2d.y))
 		
 	if !was_on_floor:
 		move_air(delta)
@@ -136,22 +158,28 @@ func set_rigid_interaction():
 				c.get_collider().linear_velocity.x *= -0.1
 			elif sign(char_basis.z) == sign(lin_vel.z):
 				c.get_collider().linear_velocity.z *= -0.1
-			
+				
 			c.get_collider().apply_central_impulse(-c.get_normal() * 0.25 * c.get_collider().mass)
 
 func move_air(delta: float) -> void:
+	air_time += delta
 	velocity.y = min(terminal_velocity, velocity.y - gravity * delta)
 	
-	var final_speed: float = movement_speed * delta * 100
+	var final_speed: float = get_current_speed() * delta * 100
 	
-	if direction3d != Vector3.ZERO:
+	if direction3d == Vector3.ZERO:
 		velocity.x = lerp(velocity.x, direction3d.x * final_speed, 0.025)
 		velocity.z = lerp(velocity.z, direction3d.z * final_speed, 0.025)
+	elif air_control:
+		velocity.x = lerp(velocity.x, direction3d.x * final_speed, friction / 10)
+		velocity.z = lerp(velocity.z, direction3d.z * final_speed, friction / 10)
+		move_camera(turn_rate / 10)
 	
 	move_and_slide()
 
 func move_ground(delta: float) -> void:
-	var final_speed: float = movement_speed * delta * 100
+	air_time = 0.0
+	var final_speed: float = get_current_speed() * delta * 100
 	
 	if direction3d == Vector3.ZERO:
 		var final_friction = friction if friction >= 0 else final_speed
@@ -161,14 +189,30 @@ func move_ground(delta: float) -> void:
 		velocity.x = direction3d.x * final_speed
 		velocity.z = direction3d.z * final_speed
 		
-		if camera and !strafing:
-			var cached_rotation = third_person_camera_container.global_rotation
-			face_target(position + direction3d, turn_rate)
-			third_person_camera_container.global_rotation = cached_rotation
+		move_camera()
 			
 	stair_step(delta)
-	
+
+func move_camera(final_turn_rate: float = turn_rate):
+	if current_camera and !strafing:
+		var cached_basis: Basis
+		if current_camera is ThirdPersonCamera:
+			cached_basis = third_person_camera_container.global_transform.basis
+		else:
+			cached_basis = current_camera.global_transform.basis
+
+		face_target(position + direction3d, final_turn_rate)
+
+		if current_camera is ThirdPersonCamera:
+			third_person_camera_container.global_transform.basis = cached_basis
+		else:
+			current_camera.global_transform.basis = cached_basis
+
 func stair_step(delta: float):
+	if is_on_wall():
+		move_and_slide()
+		return
+		
 		# --- Stairs logic ---
 	var starting_position: Vector3 = global_position
 	var starting_velocity: Vector3 = velocity
@@ -207,19 +251,43 @@ func stair_step(delta: float):
 	
 	velocity.y = lerp(velocity.y, 0.0, delta * 2.0)
 
+func get_current_speed() -> float:
+	var speed := movement_speed
+	for m in speed_modifiers.values():
+		speed *= m
+	return speed
+
+func set_speed_modifier(source: String, multiplier: float) -> void:
+	speed_modifiers[source] = multiplier
+
+func remove_speed_modifier(source: String) -> void:
+	speed_modifiers.erase(source)
+
 ## Disable player input
 func disable_input() -> void:
+	input_enabled = false
+	direction2d = Vector2.ZERO
 	for child in get_children():
 		if child is ThirdPersonKeyboardInput:
 			child.disable()
 		if child is ThirdPersonMouseInput:
 			child.disable()
 
-
 ## Enable player input
 func enable_input() -> void:
+	input_enabled = true
 	for child in get_children():
 		if child is ThirdPersonKeyboardInput:
 			child.enable()
+		if child is ThirdPersonMouseInput:
+			child.enable()
+
+func disable_mouse_input():
+	for child in get_children():
+		if child is ThirdPersonMouseInput:
+			child.disable()
+			
+func enable_mouse_input() -> void:
+	for child in get_children():
 		if child is ThirdPersonMouseInput:
 			child.enable()

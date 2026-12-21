@@ -133,12 +133,11 @@ func _physics_process(delta: float) -> void:
 			if depth > 0:
 				body.linear_velocity *= 1 - water_drag
 				body.angular_velocity *= 1 - water_angular_drag
-				# This await allows other physics to apply first
-				await get_tree().physics_frame
+				# Defer the force without leaving a suspended coroutine during scene teardown.
 				if is_instance_valid(body):
 					var final_float_force = Vector3.UP * float_force * default_gravity * depth
 					final_float_force.y = min(final_float_force.y, 90)
-					body.apply_force(final_float_force + (tidal_direction * tidal_force))
+					body.apply_force.call_deferred(final_float_force + (tidal_direction * tidal_force))
 
 
 ## Create probe points (global position coordinates) at varying positions at the bottom of the body collider

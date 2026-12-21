@@ -1,6 +1,6 @@
 @tool
 ## A node to position a weapon down the line of sight
-class_name FirstPersonIronSight extends Nodot3D
+class_name FirstPersonIronSight extends Node3D
 
 ## Whether ironsight zoom is allowed
 @export var enabled: bool = true
@@ -41,7 +41,7 @@ func _ready() -> void:
 		
 	if scope_texture:
 		var sprite2d: Sprite2D = Sprite2D.new()
-		sprite2d.name = "ScopeTexture"
+		sprite2d.name = &"ScopeTexture"
 		sprite2d.set_texture(scope_texture)
 		sprite2d.visible = false
 		scope_sprite = sprite2d

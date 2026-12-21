@@ -14,6 +14,8 @@ signal interaction_label_updated(message: String)
 @export var interact_action: String = "interact"
 ## Enable the pick up functionality
 @export var enable_pickup: bool = true
+## The time in seconds to hold the interact button to trigger a hold interaction
+@export var interact_hold_time: float = 1.0
 ## The maximum mass (weight) that can be carried
 @export var max_mass: float = 10.0
 ## The distance away from the raycast origin to carry the object
@@ -22,13 +24,18 @@ signal interaction_label_updated(message: String)
 @export var max_carry_distance: float = 2.0
 ## The force of throwing the carried body
 @export var throw_force: float = 250.0
+## Angular velocity multiplier when throwing
+@export var throw_angular_velocity: float = 1.0
 ## The Close Carry body position Node
 @export var carry_position_node: Node3D
+## Smoothing factor for object movement
+@export var movement_smoothing: float = 0.5
 ## Carry collision layer
 @export_flags_3d_physics var carry_collision_layer: int = 1
 ## Carry collision mask
 @export_flags_3d_physics var carry_collision_mask: int = 1
 
+@onready var character: CharacterBody3D = get_parent()
 
 # RigidBody3D or null being carried
 var carried_body: RigidBody3D
@@ -40,49 +47,78 @@ var carried_body_prev_mask: int = 1
 var carried_body_prev_layer: int = 1
 var carried_body_physics_material: PhysicsMaterial
 var is_action_pressed: bool = false
-	
-func _ready():
-	if not is_multiplayer_authority(): return
-	
-	InputManager.register_action(interact_action, KEY_F)
+var current_label_text: String = ""
+var hold_timer: float = 0.0
+var is_holding_interact: bool = false
+
 
 func _input(event: InputEvent):
-	if !enabled or !event.is_action_pressed(interact_action) or !is_multiplayer_authority(): return
-	if is_action_pressed: return 
-	
-	var collider = get_collider()
-	if collider and collider.has_meta("NonPickable") and collider.get_meta("NonPickable"): return
-	if !is_instance_valid(collider):
-		if is_instance_valid(carried_body):
-			carry_end()
-		return
+	if !enabled or !is_multiplayer_authority(): return
 
-	interacted.emit(collider, get_collision_point(), get_collision_normal())
-	if collider.has_method("interact"):
-		collider.interact()
-		GlobalSignal.trigger_signal("interacted", [collider, get_collision_point(), get_collision_normal()])
-	else:
-		if is_instance_valid(carried_body):
-			carry_end()
-		else:
-			carry_begin(collider)
+	if !character.input_enabled: return
+
+	if event.is_action_pressed(interact_action):
+		is_holding_interact = true
+		hold_timer = 0.0
+	
+	if event.is_action_released(interact_action):
+		is_holding_interact = false
+		var collider = get_collider()
+		if !is_instance_valid(collider):
+			if is_instance_valid(carried_body):
+				carry_end()
+			return
+		
+		if collider and collider.has_meta("NonPickable") and collider.get_meta("NonPickable"): return
+
+		if hold_timer < interact_hold_time:
+			interacted.emit(collider, get_collision_point(), get_collision_normal())
+			if collider.has_method("interact"):
+				collider.interact()
+				GlobalSignal.emit("interacted", collider, get_collision_point(), get_collision_normal())
+			else:
+				if is_instance_valid(carried_body):
+					carry_end()
+				else:
+					carry_begin(collider)
+		hold_timer = 0.0
 
 
 func _physics_process(delta):
-	is_action_pressed = Input.is_action_pressed("action")
+	if !is_multiplayer_authority(): return
+
+	if is_holding_interact:
+		hold_timer += delta
+		var collider = get_collider()
+		if is_instance_valid(collider) and collider.has_method("interact_held"):
+			if hold_timer >= interact_hold_time:
+				collider.interact_held()
+				is_holding_interact = false
+				hold_timer = 0.0
 	
 	if is_instance_valid(carried_body):
 		was_carrying_body = true
-		var point = get_collision_point()
-		var carry_position = global_transform.origin - global_transform.basis.z.normalized() * (carry_distance + carried_body_width)
-		var current_carry_distance = carried_body.global_position.distance_to(global_position)
+		
+		# Cache transform values
+		var transform = global_transform
+		var origin = transform.origin
+		var basis_z = transform.basis.z.normalized()
+		
+		# Calculate carry position
+		var carry_position = origin - basis_z * (carry_distance + carried_body_width)
+		var current_carry_distance = carried_body.global_position.distance_to(origin)
+		
 		if current_carry_distance > carry_distance + max_carry_distance:
 			carry_end()
 			return
+			
 		if is_action_pressed:
 			throw()
-			return 
-		var speed = carried_body.global_position.distance_to(carry_position) * 700
+			return
+			
+		# Smooth movement calculation
+		var distance = carried_body.global_position.distance_to(carry_position)
+		var speed = distance * 700 * movement_smoothing
 		carried_body.linear_velocity = carried_body.global_transform.origin.direction_to(carry_position) * speed * delta
 		
 		var rotate_speed: float = 10.0 * delta
@@ -113,20 +149,24 @@ func _physics_process(delta):
 
 		if is_instance_valid(collider):
 			if collider.has_method("label"):
-				interaction_label_updated.emit(collider.label())
+				set_current_label_text(collider.label())
 			else:
-				interaction_label_updated.emit("")
+				set_current_label_text("")
 
 			if collider.has_method("focussed") and not collider.has_meta("NonPickable"):
 				collider.focussed()
-				if collider is RigidBody3D and collider.mass <= max_mass:
-					interaction_label_updated.emit("Carry")
+				if enable_pickup and collider is RigidBody3D and collider.mass <= max_mass:
+					set_current_label_text("Carry")
 		else:
-			interaction_label_updated.emit("")
-
+			set_current_label_text("")
+		
+func set_current_label_text(new_text: String):
+	if current_label_text != new_text:
+		current_label_text = new_text
+		interaction_label_updated.emit(new_text)
 
 func carry_begin(collider: Node):
-	interaction_label_updated.emit("")
+	set_current_label_text("")
 	if enable_pickup and is_instance_valid(collider) and collider is RigidBody3D and collider.mass <= max_mass:
 		carried_body = collider
 		
@@ -143,7 +183,7 @@ func carry_begin(collider: Node):
 		carried_body.collision_mask = carry_collision_mask
 		
 		carry_started.emit(carried_body)
-		GlobalSignal.trigger_signal("carry_started", carried_body)
+		GlobalSignal.emit("carry_started", carried_body)
 		
 		await get_tree().create_timer(1.5).timeout
 		if is_instance_valid(carried_body):
@@ -157,12 +197,12 @@ func carry_end():
 		carried_body.collision_mask = carried_body_prev_mask
 		carried_body.physics_material_override = carried_body_physics_material
 		carry_ended.emit(carried_body)
-		GlobalSignal.trigger_signal("carry_ended", carried_body)
+		GlobalSignal.emit("carry_ended", carried_body)
 		carried_body = null
 	else:
 		var dummy: Node3D = Node3D.new()
 		carry_ended.emit(dummy)
-		GlobalSignal.trigger_signal("carry_ended", dummy)
+		GlobalSignal.emit("carry_ended", dummy)
 
 func throw():
 	if is_instance_valid(carried_body):
@@ -171,6 +211,6 @@ func throw():
 		carry_end()
 
 func collide_ended(body: Node3D):
-	interaction_label_updated.emit("")
+	set_current_label_text("")
 	if body.has_method("unfocussed"):
 		body.unfocussed()
