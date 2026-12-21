@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" load_steps=6 format=3 uid="uid://vbqj6uwb6wph"]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://vbqj6uwb6wph"]
 
 [sub_resource type="Shader" id="Shader_ty6yi"]
 code = "shader_type spatial;
@@ -79,9 +79,9 @@ frequency = 0.002
 fractal_type = 2
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_0sg6a"]
+noise = SubResource("FastNoiseLite_i5ash")
 seamless = true
 as_normal_map = true
-noise = SubResource("FastNoiseLite_i5ash")
 
 [resource]
 render_priority = 1
@@ -93,14 +93,14 @@ shader_parameter/metallic_scale = 0.025
 shader_parameter/time_scale = 1.0
 shader_parameter/distortion_smoothing = 142.877
 shader_parameter/water_color = Color(0.108915, 0.471554, 0.752786, 1)
+shader_parameter/wave = SubResource("NoiseTexture2D_0sg6a")
 shader_parameter/depth_distance = 10.0
 shader_parameter/noise_scale = 10.0
 shader_parameter/height_scale = 0.15
 shader_parameter/wave_speed = 0.01
 shader_parameter/wave_time = 0.0
+shader_parameter/foam_texture = SubResource("NoiseTexture2D_nwgoj")
 shader_parameter/foam_intensity = 1.0
 shader_parameter/foam_scale = 0.645
 shader_parameter/foam_blend = 0.358
 shader_parameter/foam_edge_fade = 0.008
-shader_parameter/wave = SubResource("NoiseTexture2D_0sg6a")
-shader_parameter/foam_texture = SubResource("NoiseTexture2D_nwgoj")

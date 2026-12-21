@@ -49,9 +49,11 @@ func open():
 	setup_player()
 	
 	interaction3d.enabled = false
-	PlayerManager.node.input_enabled = false
+	PlayerManager.node.disable_input()
 	
 	update_shop()
+	currently_selected = min(1, available_trades.size())
+	update_highlighter()
 		
 	visible = true
 	shop_opened.emit()
@@ -61,13 +63,15 @@ func close():
 	update_highlighter()
 	visible = false
 	shop_closed.emit()
-	PlayerManager.node.input_enabled = true
+	PlayerManager.node.enable_input()
 	await get_tree().physics_frame
 	interaction3d.enabled = true
 	
 func update_shop():
-	Nodot.free_all_children(required_item_container)
-	Nodot.free_all_children(trade_item_container)
+	for container in [required_item_container, trade_item_container]:
+		for old_item in container.get_children():
+			container.remove_child(old_item)
+			old_item.queue_free()
 	
 	inventory = Nodot.get_first_child_of_type(PlayerManager.node, CollectableInventory)
 	var required_items: Array[String] = []
@@ -115,7 +119,7 @@ func select_next_menu_item():
 		update_highlighter()
 	
 func perform_trade():
-	if currently_selected == 0:
+	if currently_selected == 0 or available_trades.is_empty():
 		close()
 		return
 		
@@ -131,7 +135,8 @@ func perform_trade():
 		
 	inventory.add(trade.name, trade.quantity)
 	update_shop()
-	currently_selected = 1
+	currently_selected = min(1, available_trades.size())
+	update_highlighter()
 		
 func can_afford_trade(trade: Dictionary):
 	var can_afford = true
@@ -141,7 +146,7 @@ func can_afford_trade(trade: Dictionary):
 	return can_afford
 
 func update_highlighter():
-	if currently_selected == 0:
+	if currently_selected == 0 or available_trades.is_empty():
 		%CloseButton.add_theme_color_override(\"font_color\", Color.WHITE)
 		%Highlighter.visible = false
 	else:

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Collectable" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/nodot/utility/Collectable.gd" id="1"]
+[ext_resource type="Texture2D" path="res://textures/item_icons/flame_rod.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+icon = ExtResource("2")
+display_name = "Flame Fishing Rod"
+description = "Flame Fishing Rod"
+stack_limit = 1
+item_groups = Array[String](["tool"])

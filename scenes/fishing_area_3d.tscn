@@ -13,10 +13,10 @@ func _ready():
 	get_parent().connect(\"current_player_body_exited\", player_exited)
 	
 func player_entered(_body):
-	GlobalSignal.trigger_signal(\"active_fishing_area\", self)
+	GlobalSignal.emit(\"active_fishing_area\", self)
 	
 func player_exited(_body):
-	GlobalSignal.trigger_signal(\"active_fishing_area\", null)
+	GlobalSignal.emit(\"active_fishing_area\", null)
 "
 
 [node name="NodotArea3D" type="Area3D"]

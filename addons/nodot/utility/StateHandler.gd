@@ -1,6 +1,6 @@
 @tool
 @icon("../icons/statehandler.svg")
-class_name StateHandler extends Nodot
+class_name StateHandler extends Node
 
 ## Base class for states to be used with [StateMachine].
 ##
@@ -97,14 +97,3 @@ func _ready():
 		_state_machine = get_parent()
 		_state_machine._available_states[name] = self
 
-func _physics_process(delta: float) -> void:
-	if !state_machine or state_machine.state != name: return
-	physics_process(delta)
-	
-func _process(delta: float) -> void:
-	if !state_machine or state_machine.state != name: return
-	process(delta)
-
-func _input(event: InputEvent) -> void:
-	if state_machine.state != name: return
-	input(event)

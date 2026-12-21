@@ -1,9 +1,9 @@
 @tool
 @icon("../icons/crosshair.svg")
 ## Places a crosshair in the center of the screen
-class_name CrossHair extends Nodot2D
+class_name CrossHair extends Node2D
 
-@export var crosshair_sprite: Texture2D  ## The crosshair texture
+@export var crosshair_sprite: Texture2D ## The crosshair texture
 @export var crosshair_scale: Vector2 = Vector2(1, 1);
 
 var is_editor: bool = Engine.is_editor_hint()
@@ -15,9 +15,9 @@ func _ready() -> void:
 	VideoManager.bump()
 
 func _enter_tree() -> void:
-	if has_node("Sprite2D"): return
+	if has_node(^"Sprite2D"): return
 	
-	sprite2d.name = "Sprite2D"
+	sprite2d.name = &"Sprite2D"
 	sprite2d.set_texture(crosshair_sprite)
 	sprite2d.scale = crosshair_scale;
 	add_child(sprite2d)

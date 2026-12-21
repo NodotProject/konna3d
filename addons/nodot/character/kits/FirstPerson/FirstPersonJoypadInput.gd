@@ -1,6 +1,6 @@
 @icon("../../icons/mouse.svg")
 ## A preconfigured set of inputs for first person joypad control
-class_name FirstPersonJoypadInput extends Nodot
+class_name FirstPersonJoypadInput extends Node
 
 ## Is input enabled
 @export var enabled := true
@@ -57,8 +57,8 @@ func _ready() -> void:
 		if child is FirstPersonItemsContainer:
 			fps_item_container = child
 
-	if character.has_node("Head"):
-		head = character.get_node("Head")
+	if character.has_node(^"Head"):
+		head = character.get_node(^"Head")
 		
 	setup_input()
 

@@ -77,7 +77,7 @@ Settings/Show_Tooltips=true
 config/name="Konna3D"
 config/tags=PackedStringArray("tech_demo")
 run/main_scene="res://world.tscn"
-config/features=PackedStringArray("4.3", "Mobile")
+config/features=PackedStringArray("4.5", "Mobile")
 config/icon="res://icon.svg"
 
 [autoload]
@@ -86,24 +86,16 @@ SaveManager="*res://addons/nodot/autoload/SaveManager.gd"
 GlobalSignal="*res://addons/nodot/autoload/GlobalSignal.gd"
 PlayerManager="*res://addons/nodot/autoload/PlayerManager.gd"
 CollectableManager="*res://addons/nodot/autoload/CollectableManager.gd"
+KonnaCollectables="*res://scripts/CollectableCatalog.gd"
 InputManager="*res://addons/nodot/autoload/InputManager.gd"
 VideoManager="*res://addons/nodot/autoload/VideoManager.gd"
 AudioManager="*res://addons/nodot/autoload/AudioManager.gd"
 NetworkManager="*res://addons/nodot/autoload/NetworkManager.gd"
 GlobalStorage="*res://addons/nodot/autoload/GlobalStorage.gd"
-DebugManager="*res://addons/nodot/autoload/DebugManager.gd"
 
 [display]
 
 window/size/mode=3
-
-[dotnet]
-
-project/assembly_name="Konna3D"
-
-[editor]
-
-movie_writer/movie_file="C:/Users/krazy/Videos/Nodot/konna3d.avi"
 
 [editor_plugins]
 
@@ -164,9 +156,22 @@ item_previous={
 "events": []
 }
 
+zoom_camera_mode={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":90)]
+}
+camera_zoom_in={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":4)]
+}
+camera_zoom_out={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":5)]
+}
+
 [physics]
 
-3d/physics_engine="JoltPhysics3D"
+3d/physics_engine="Jolt Physics"
 
 [rendering]
 
